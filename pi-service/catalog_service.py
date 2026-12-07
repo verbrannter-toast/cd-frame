@@ -169,7 +169,32 @@ def load_index():
         for entry in albums:
             _fill_artist_album(entry)
         return albums
-    return []
+    return rebuild_index_from_folders()
+
+
+def rebuild_index_from_folders():
+    """index.json is missing: recover the list from the album folders, each of
+    which has a tracks.json with artist + album. Oldest tracks.json first, so
+    "date added" order is roughly preserved. Without this, cataloguing a new
+    album would start a fresh index and silently drop every older album."""
+    if not WWW_ALBUMS_DIR.is_dir():
+        return []
+    found = []
+    for tracks_file in WWW_ALBUMS_DIR.glob("*/tracks.json"):
+        try:
+            meta = json.loads(tracks_file.read_text())
+            artist, album = meta["artist"], meta["album"]
+        except (OSError, ValueError, KeyError) as e:
+            print(f"[catalog] Skipping {tracks_file}: {e}", flush=True)
+            continue
+        found.append((tracks_file.stat().st_mtime, {
+            "name": f"{artist} - {album}", "slug": tracks_file.parent.name,
+            "artist": artist, "album": album,
+        }))
+    found.sort(key=lambda t: t[0])
+    if found:
+        print(f"[catalog] index.json missing, rebuilt {len(found)} album(s) from {WWW_ALBUMS_DIR}", flush=True)
+    return [entry for _, entry in found]
 
 
 def _fill_artist_album(entry):
@@ -399,11 +424,13 @@ def remove_endpoint():
 
 
 def migrate_index():
-    """One-off on startup: write artist/album into entries that predate them,
-    so HA's sort-by-album works without re-cataloguing anything."""
+    """On startup: write artist/album into entries that predate them, so HA's
+    sort-by-album works without re-cataloguing anything, and recreate
+    index.json from the album folders if it has gone missing."""
     try:
-        if INDEX_FILE.exists():
-            save_index(load_index())
+        index = load_index()
+        if INDEX_FILE.exists() or index:
+            save_index(index)
     except Exception as e:
         print(f"[startup] Could not migrate index.json: {e}", flush=True)
 
