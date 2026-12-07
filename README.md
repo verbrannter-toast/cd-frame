@@ -87,7 +87,7 @@ Create the Home Assistant token under *Profile → Security → Long-Lived Acces
 1. Create the dropdown helper `input_select.loaded_album` in the UI (*Settings → Devices & Services → Helpers → Dropdown*). Add any placeholder option; the service replaces the list.
 2. Merge `home-assistant/configuration.example.yaml` into `configuration.yaml`, `scripts.example.yaml` into `scripts.yaml`, and (optionally) `automations.example.yaml` into `automations.yaml`. Merge into existing keys rather than adding duplicates.
 3. Check the configuration, then restart Home Assistant.
-4. Add the cards from `dashboard-cards.yaml`.
+4. Add the cards from `dashboard-cards.yaml`. Optional: install [card-mod](https://github.com/thomasloven/lovelace-card-mod) from HACS for the polished *Album Catalog* layout (centred, rounded covers, no table grid, and a scrollable card once the library gets long). Without it the card still works, just plainer.
 
 ### 3. ESP32 firmware
 

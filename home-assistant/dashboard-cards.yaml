@@ -33,6 +33,12 @@ content: |
 ---
 # 4) The library with cover thumbnails, sortable with input_select.album_sort.
 #    Artist sorts by artist, then album; Album by album, then artist (both ignore case).
+#
+#    The list is an HTML table because the markdown card strips style="..." attributes.
+#    The card_mod block is optional and needs card-mod from HACS: it centres the covers,
+#    rounds their corners, removes the table grid and caps the card height so long
+#    libraries scroll (change max-height to taste; each row is about 68px). Without
+#    card-mod the card still works, it just ignores that block.
 type: vertical-stack
 cards:
   - type: entities
@@ -49,12 +55,23 @@ cards:
       {%- elif mode == 'Oldest first' %}{% set albums = albums %}
       {%- else %}{% set albums = albums | sort(attribute='artist,album') %}
       {%- endif %}
-      {% for album in albums %}
-      <div style="display:flex; align-items:center; margin-bottom:8px;">
-        <img src="/local/albums/{{ album.slug }}/cover_full.jpg" width="50" style="border-radius:4px; margin-right:10px; flex-shrink:0;">
-        <span>{{ album.name }}</span>
-      </div>
-      {% endfor %}
+      <table>
+      {%- for album in albums %}
+      <tr>
+      <td><img src="/local/albums/{{ album.slug }}/cover_full.jpg" width="56"></td>
+      <td><b>{{ album.album }}</b><br>{{ album.artist }}</td>
+      </tr>
+      {%- endfor %}
+      </table>
+    card_mod:
+      style:
+        ha-markdown$: |
+          table { border-collapse: collapse; width: 100%; border: none !important; }
+          td { border: none !important; padding: 6px 0 !important; vertical-align: middle; }
+          td:first-child { width: 56px; padding-right: 14px !important; }
+          img { display: block; width: 56px; height: 56px; max-width: none !important; border-radius: 6px; }
+        .: |
+          ha-card { max-height: 480px; overflow-y: auto; }
 
 ---
 # 5) Remove an album: pick it, switch on "Confirm removal", tap the button.
