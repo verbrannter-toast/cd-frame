@@ -165,10 +165,31 @@ def load_index():
             raise
         # Backward compatible: earlier versions of this script wrote a
         # bare list instead of {"albums": [...]}
-        if isinstance(data, list):
-            return data
-        return data.get("albums", [])
+        albums = data if isinstance(data, list) else data.get("albums", [])
+        for entry in albums:
+            _fill_artist_album(entry)
+        return albums
     return []
+
+
+def _fill_artist_album(entry):
+    """Entries written before sorting existed only have name + slug. Fill in
+    artist/album from the album's tracks.json, or failing that from the
+    "Artist - Album" display name, so the dashboard can sort by either."""
+    if entry.get("artist") and entry.get("album"):
+        return
+    try:
+        meta = json.loads((WWW_ALBUMS_DIR / entry["slug"] / "tracks.json").read_text())
+        entry["artist"], entry["album"] = meta["artist"], meta["album"]
+    except (OSError, ValueError, KeyError):
+        artist, _, album = entry.get("name", "").partition(" - ")
+        entry["artist"], entry["album"] = artist, album or entry.get("name", "")
+
+
+def sort_key(entry):
+    """Artist, then album, case-insensitive. Used for the HA dropdowns;
+    index.json itself stays in the order albums were added."""
+    return (entry.get("artist", "").casefold(), entry.get("album", "").casefold())
 
 
 def save_index(index):
@@ -188,7 +209,7 @@ def _set_options(entity_id, names):
 
 
 def update_ha_dropdown(index):
-    names = [entry["name"] for entry in index] or [EMPTY_PLACEHOLDER]
+    names = [entry["name"] for entry in sorted(index, key=sort_key)] or [EMPTY_PLACEHOLDER]
     _set_options(HA_ENTITY, names)
     if HA_REMOVE_ENTITY:
         # Best effort: the main dropdown matters more than the removal picker.
@@ -225,8 +246,13 @@ def catalog_from_release(artist, album, mbid):
         cover_saved = True
 
     index = load_index()
-    if not any(e["slug"] == slug for e in index):
-        index.append({"name": display_name, "slug": slug})
+    existing = next((e for e in index if e["slug"] == slug), None)
+    if existing:
+        # Re-catalogued (e.g. to fix the edition): keep its place in the
+        # "date added" order, just refresh the fields.
+        existing.update({"name": display_name, "artist": artist, "album": album})
+    else:
+        index.append({"name": display_name, "slug": slug, "artist": artist, "album": album})
     save_index(index)
     update_ha_dropdown(index)
 
@@ -372,5 +398,16 @@ def remove_endpoint():
         return jsonify({"success": False, "error": str(e)}), 500
 
 
+def migrate_index():
+    """One-off on startup: write artist/album into entries that predate them,
+    so HA's sort-by-album works without re-cataloguing anything."""
+    try:
+        if INDEX_FILE.exists():
+            save_index(load_index())
+    except Exception as e:
+        print(f"[startup] Could not migrate index.json: {e}", flush=True)
+
+
 if __name__ == "__main__":
+    migrate_index()
     app.run(host="127.0.0.1", port=5005)

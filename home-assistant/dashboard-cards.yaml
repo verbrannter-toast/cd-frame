@@ -31,16 +31,30 @@ content: |
   {% endfor %}
 
 ---
-# 4) The library with cover thumbnails
-type: markdown
-title: Album Catalog
-content: |
-  {% for album in state_attr('sensor.album_catalog', 'albums') %}
-  <div style="display:flex; align-items:center; margin-bottom:8px;">
-    <img src="/local/albums/{{ album.slug }}/cover_full.jpg" width="50" style="border-radius:4px; margin-right:10px; flex-shrink:0;">
-    <span>{{ album.name }}</span>
-  </div>
-  {% endfor %}
+# 4) The library with cover thumbnails, sortable with input_select.album_sort.
+#    Artist sorts by artist, then album; Album by album, then artist (both ignore case).
+type: vertical-stack
+cards:
+  - type: entities
+    entities:
+      - entity: input_select.album_sort
+        name: Sort by
+  - type: markdown
+    title: Album Catalog
+    content: |
+      {%- set albums = state_attr('sensor.album_catalog', 'albums') or [] %}
+      {%- set mode = states('input_select.album_sort') %}
+      {%- if mode == 'Album (A-Z)' %}{% set albums = albums | sort(attribute='album,artist') %}
+      {%- elif mode == 'Recently added' %}{% set albums = albums | reverse | list %}
+      {%- elif mode == 'Oldest first' %}{% set albums = albums %}
+      {%- else %}{% set albums = albums | sort(attribute='artist,album') %}
+      {%- endif %}
+      {% for album in albums %}
+      <div style="display:flex; align-items:center; margin-bottom:8px;">
+        <img src="/local/albums/{{ album.slug }}/cover_full.jpg" width="50" style="border-radius:4px; margin-right:10px; flex-shrink:0;">
+        <span>{{ album.name }}</span>
+      </div>
+      {% endfor %}
 
 ---
 # 5) Remove an album: pick it, switch on "Confirm removal", tap the button.

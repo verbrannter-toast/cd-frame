@@ -4,7 +4,8 @@
 # input_select.set_options, but that only lives in memory — after an HA restart the dropdown goes
 # back to its stored placeholder option and looks empty until you catalog something again.
 # These two automations remember the selected album and rebuild the options from the catalog
-# (sensor.album_catalog) on every HA start. Requires input_text.loaded_album_memory.
+# (sensor.album_catalog) on every HA start, sorted by artist then album like the catalog service
+# does. Requires input_text.loaded_album_memory.
 
 - alias: Remember loaded album
   id: remember_loaded_album
@@ -38,13 +39,13 @@
       target:
         entity_id: input_select.loaded_album
       data:
-        options: "{{ state_attr('sensor.album_catalog', 'albums') | map(attribute='name') | list }}"
+        options: "{{ state_attr('sensor.album_catalog', 'albums') | sort(attribute='artist,album') | map(attribute='name') | list }}"
     # Same for the picker on the "Remove an Album" card
     - action: input_select.set_options
       target:
         entity_id: input_select.remove_album
       data:
-        options: "{{ state_attr('sensor.album_catalog', 'albums') | map(attribute='name') | list }}"
+        options: "{{ state_attr('sensor.album_catalog', 'albums') | sort(attribute='artist,album') | map(attribute='name') | list }}"
     - condition: template
       value_template: >
         {{ remembered in (state_attr('sensor.album_catalog', 'albums') | map(attribute='name') | list) }}
