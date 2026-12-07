@@ -65,13 +65,22 @@ cards:
       </table>
     card_mod:
       style:
-        ha-markdown$: |
-          table { border-collapse: collapse; width: 100%; border: none !important; }
-          td { border: none !important; padding: 6px 0 !important; vertical-align: middle; }
+        ha-markdown$: >
+          table { border-collapse: collapse; width: 100%; border: none
+          !important; }
+
+          td { border: none !important; padding: 6px 0 !important;
+          vertical-align: middle; }
+
           td:first-child { width: 56px; padding-right: 14px !important; }
-          img { display: block; width: 56px; height: 56px; max-width: none !important; border-radius: 6px; }
+
+          img { display: block; width: 80px; height: 80px; max-width: none
+          !important; border-radius: 6px; }
+
+          tr + tr td { border-top: 1px solid var(--divider-color) !important; }
         .: |
           ha-card { max-height: 480px; overflow-y: auto; }
+
 
 ---
 # 5) Remove an album: pick it, switch on "Confirm removal", tap the button.
