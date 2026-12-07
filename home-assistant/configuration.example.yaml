@@ -79,6 +79,15 @@ input_select:
     name: Album to remove
     options:
       - "(no albums)"
+  # Sort order of the "Album Catalog" card (see dashboard-cards.yaml). Keeps its value across restarts.
+  album_sort:
+    name: Sort albums by
+    icon: mdi:sort-alphabetical-ascending
+    options:
+      - "Artist (A-Z)"
+      - "Album (A-Z)"
+      - "Recently added"
+      - "Oldest first"
 
 # Safety switch: the remove script only runs while this is on, and turns it off again.
 input_boolean:
